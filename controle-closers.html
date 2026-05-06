@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Closers — AgroAdvance</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2333;
+    --border: #30363d;
+    --green: #2ea043;
+    --green-bg: #0d2818;
+    --green-text: #56d364;
+    --red: #da3633;
+    --red-bg: #2d0e0e;
+    --red-text: #f85149;
+    --yellow: #d29922;
+    --yellow-bg: #272012;
+    --yellow-text: #e3b341;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #388bfd;
+    --accent-bg: #0c2d6b;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--green-text); }
+  header .sep { color: var(--border); margin: 0 4px; }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .header-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+
+  /* ── Layout ── */
+  .app {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 0;
+    min-height: calc(100vh - 57px);
+  }
+
+  /* ── Sidebar ── */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: var(--accent-bg); }
+  .upload-zone.loaded { border-color: var(--green); border-style: solid; background: var(--green-bg); }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .upload-zone .icon { font-size: 28px; margin-bottom: 8px; }
+  .upload-zone .label { font-weight: 500; font-size: 13px; }
+  .upload-zone .sub { color: var(--muted); font-size: 11px; margin-top: 4px; }
+  .upload-zone .filename { color: var(--green-text); font-weight: 500; font-size: 12px; margin-top: 6px; word-break: break-all; }
+
+  .week-label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .week-label label { font-size: 12px; color: var(--muted); }
+  .week-label input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    width: 100%;
+  }
+  .week-label input:focus { outline: none; border-color: var(--accent); }
+
+  .btn {
+    padding: 10px 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    transition: all 0.15s;
+    width: 100%;
+  }
+  .btn-primary { background: var(--green); color: white; }
+  .btn-primary:hover { background: #3fb950; }
+  .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Stats ── */
+  .stats {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stat-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stat-card .s-label { color: var(--muted); font-size: 12px; }
+  .stat-card .s-val { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 20px; }
+  .stat-card.green { border-color: var(--green); background: var(--green-bg); }
+  .stat-card.green .s-val { color: var(--green-text); }
+  .stat-card.red { border-color: var(--red); background: var(--red-bg); }
+  .stat-card.red .s-val { color: var(--red-text); }
+  .stat-card.blue { border-color: var(--accent); background: var(--accent-bg); }
+  .stat-card.blue .s-val { color: #79c0ff; }
+
+  /* ── Changes list ── */
+  .changes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .changes-list::-webkit-scrollbar { width: 4px; }
+  .changes-list::-webkit-scrollbar-track { background: transparent; }
+  .changes-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .change-item {
+    font-size: 11.5px;
+    padding: 6px 10px;
+    border-radius: 5px;
+    line-height: 1.4;
+  }
+  .change-item.added { background: var(--green-bg); color: var(--green-text); border-left: 3px solid var(--green); }
+  .change-item.removed { background: var(--red-bg); color: var(--red-text); border-left: 3px solid var(--red); }
+  .change-item strong { font-weight: 600; }
+  .change-item em { font-style: normal; opacity: 0.75; }
+
+  /* ── Main Content ── */
+  main {
+    padding: 24px 28px;
+    overflow: auto;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .toolbar-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+  }
+  .week-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend {
+    display: flex;
+    gap: 12px;
+    margin-left: auto;
+  }
+  .leg-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .leg-dot.green { background: var(--green); }
+  .leg-dot.red { background: var(--red); }
+  .leg-dot.normal { background: var(--accent); }
+
+  /* ── Search / Filter ── */
+  .search-bar {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    width: 220px;
+  }
+  .search-bar:focus { outline: none; border-color: var(--accent); }
+
+  /* ── Table ── */
+  .table-wrap {
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .table-wrap::-webkit-scrollbar { height: 8px; width: 8px; }
+  .table-wrap::-webkit-scrollbar-track { background: var(--surface); }
+  .table-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 600px;
+  }
+
+  thead {
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  th {
+    padding: 0;
+    border-right: 1px solid var(--border);
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+  th:last-child { border-right: none; }
+
+  .th-inner {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .th-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; }
+  .th-email { color: var(--muted); font-size: 10.5px; font-weight: 400; }
+  .th-course { text-align: left; min-width: 260px; max-width: 300px; }
+  .th-course .th-inner { padding: 14px 16px; }
+
+  td {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  td:last-child { border-right: none; }
+
+  .td-course {
+    padding: 10px 16px;
+    font-weight: 500;
+    font-size: 13px;
+    background: var(--surface);
+    position: sticky;
+    left: 0;
+    z-index: 5;
+    border-right: 2px solid var(--border);
+    max-width: 300px;
+  }
+
+  tbody tr:hover .td-course { background: var(--surface2); }
+  tbody tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+  .td-cell {
+    text-align: center;
+    padding: 8px 12px;
+    min-width: 120px;
+    transition: background 0.15s;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .pill.active { background: var(--accent-bg); color: #79c0ff; border: 1px solid #1f6feb; }
+  .pill.added  { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green); }
+  .pill.removed{ background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red); text-decoration: line-through; }
+
+  /* ── Empty / Loading states ── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 340px;
+    gap: 12px;
+    color: var(--muted);
+  }
+  .empty-state .big-icon { font-size: 52px; }
+  .empty-state p { font-size: 14px; text-align: center; max-width: 300px; line-height: 1.6; }
+
+  /* ── Tooltip ── */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0d1117;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    white-space: nowrap;
+    z-index: 200;
+    pointer-events: none;
+  }
+
+  /* ── Print ── */
+  @media print {
+    aside, .toolbar { display: none; }
+    .app { grid-template-columns: 1fr; }
+    .td-course { position: static; }
+    body { background: white; color: black; }
+    .table-wrap { border: 1px solid #ccc; }
+  }
+
+  /* ── Animations ── */
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .no-change-note {
+    background: var(--yellow-bg);
+    border: 1px solid var(--yellow);
+    border-radius: 6px;
+    padding: 10px 14px;
+    color: var(--yellow-text);
+    font-size: 12.5px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Agro<span>Advance</span></div>
+  <span class="sep">·</span>
+  <h1>Controle de Closers por Produto</h1>
+  <div class="header-right">
+    <button class="btn btn-ghost" style="width:auto;padding:6px 14px;" onclick="exportCSV()" id="btnExport" disabled>
+      ⬇ Exportar CSV
+    </button>
+  </div>
+</header>
+
+<div class="app">
+  <!-- ── Sidebar ── -->
+  <aside>
+
+    <div>
+      <div class="section-title">📅 Semana atual</div>
+      <div class="week-label">
+        <label>Identificação (ex: Semana 18 — 01/mai)</label>
+        <input type="text" id="weekCurrent" placeholder="Semana atual...">
+      </div>
+      <div style="height:10px"></div>
+      <div class="upload-zone" id="zoneA" onclick="document.getElementById('fileA').click()">
+        <input type="file" id="fileA" accept=".xlsx,.xls,.csv" onchange="loadFile('A',this)">
+        <div class="icon">📊</div>
+        <div class="label">Planilha atual</div>
+        <div class="sub">.xlsx · .xls · .csv</div>
+        <div class="filename" id="nameA"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">📂 Semana anterior <span style="font-size:10px;color:var(--muted)">(opcional)</span></div>
+      <div class="week-label">
+        <label>Identificação (ex: Semana 17 — 24/abr)</label>
+        <input type="text" id="weekPrev" placeholder="Semana anterior...">
+      </div>
+      <div style="height:10px"></div>
+      <div class="upload-zone" id="zoneB" onclick="document.getElementById('fileB').click()">
+        <input type="file" id="fileB" accept=".xlsx,.xls,.csv" onchange="loadFile('B',this)">
+        <div class="icon">🗂</div>
+        <div class="label">Planilha anterior</div>
+        <div class="sub">Para detectar mudanças</div>
+        <div class="filename" id="nameB"></div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="btnProcess" disabled onclick="processData()">
+      ▶ Processar &amp; Comparar
+    </button>
+
+    <!-- Stats (hidden until processed) -->
+    <div id="statsSection" style="display:none">
+      <div class="section-title">📊 Resumo da semana</div>
+      <div class="stats">
+        <div class="stat-card blue">
+          <div><div class="s-label">Total closers</div><div class="s-val" id="statClosers">—</div></div>
+          <span style="font-size:24px">👥</span>
+        </div>
+        <div class="stat-card">
+          <div><div class="s-label">Produtos ativos</div><div class="s-val" id="statProducts">—</div></div>
+          <span style="font-size:24px">📦</span>
+        </div>
+        <div class="stat-card green">
+          <div><div class="s-label">Novas atribuições</div><div class="s-val" id="statAdded">0</div></div>
+          <span style="font-size:24px">✅</span>
+        </div>
+        <div class="stat-card red">
+          <div><div class="s-label">Atribuições removidas</div><div class="s-val" id="statRemoved">0</div></div>
+          <span style="font-size:24px">❌</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Changes list -->
+    <div id="changesSection" style="display:none">
+      <div class="section-title">🔄 Mudanças detectadas</div>
+      <div class="changes-list" id="changesList"></div>
+    </div>
+
+  </aside>
+
+  <!-- ── Main ── -->
+  <main id="mainArea">
+    <div class="empty-state">
+      <div class="big-icon">📋</div>
+      <p>Importe a planilha da semana atual para visualizar o controle de closers.</p>
+      <p style="font-size:12px;margin-top:4px">Importe também a planilha anterior para ver as <strong style="color:var(--green-text)">adições</strong> e <strong style="color:var(--red-text)">remoções</strong> automaticamente.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+// ── State ──
+const state = { dataA: null, dataB: null, processed: null };
+
+// ──────────────────────────────────────────
+// UTILS
+// ──────────────────────────────────────────
+function norm(s) {
+  // Normalize for comparison: lowercase, trim, collapse spaces, remove accents
+  return String(s)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // strip accents
+    .toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
+function isActive(val) {
+  const v = norm(String(val));
+  return v === 'sim' || v === 'yes' || v === 's' || v === '1' || v === 'x';
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ──────────────────────────────────────────
+// FILE LOADING
+// ──────────────────────────────────────────
+function loadFile(slot, input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('zone' + slot).classList.add('loaded');
+  document.getElementById('name' + slot).textContent = file.name;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const wb = file.name.endsWith('.csv')
+        ? XLSX.read(e.target.result, { type: 'string' })
+        : XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+      state['data' + slot] = rows;
+      document.getElementById('btnProcess').disabled = !state.dataA;
+    } catch (err) { alert('Erro ao ler arquivo: ' + err.message); }
+  };
+  file.name.endsWith('.csv') ? reader.readAsText(file, 'UTF-8') : reader.readAsArrayBuffer(file);
+}
+
+// ──────────────────────────────────────────
+// PARSE — returns { closers[], courses[], flatMap }
+//
+// flatMap: Map<"NORM_COURSE|||NORM_CLOSER", boolean>
+//   → single source of truth for comparisons
+// ──────────────────────────────────────────
+function parseMatrix(rows) {
+  if (!rows || rows.length < 2) return null;
+
+  // ── Detect layout ──
+  // Row 0: closer names (col 1+)
+  // Row 1: "Cursos" + emails  OR  directly course data
+  const hasEmails = r => r.some(c => String(c).includes('@'));
+  let nameRow = 0, emailRow = -1, dataStart = 1;
+
+  if (!hasEmails(rows[0]) && rows.length > 1 && hasEmails(rows[1])) {
+    emailRow = 1;
+    dataStart = 2;
+  } else if (hasEmails(rows[0])) {
+    // emails are the name row (no separate name row)
+    nameRow = 0;
+    dataStart = 1;
+  }
+
+  // ── Extract closers from name row ──
+  // Skip trailing numeric columns (e.g. count totals at end of header)
+  const nameRowData = rows[nameRow];
+  const closers = [];
+  for (let c = 1; c < nameRowData.length; c++) {
+    const name = String(nameRowData[c]).trim();
+    if (!name) continue;
+    if (/^\d+$/.test(name)) continue; // skip numeric header (count col)
+    const email = (emailRow >= 0 && rows[emailRow]) ? String(rows[emailRow][c] || '').trim() : '';
+    closers.push({ name, email, col: c });
+  }
+
+  // ── Build flat lookup map and courses array ──
+  // flatMap key: "norm_course|||norm_closer" → true/false
+  const flatMap = new Map();
+  const courses = [];
+
+  for (let r = dataStart; r < rows.length; r++) {
+    const row = rows[r];
+    const courseName = String(row[0] || '').trim();
+    if (!courseName) continue;
+
+    // Skip known non-data rows
+    const normName = norm(courseName);
+    if (normName === 'cursos' || normName === 'total') continue;
+    if (/^\d+$/.test(courseName)) continue;
+
+    // Skip totals/count rows: has numeric values but no "Sim"
+    const hasAnySim = closers.some(cl => isActive(row[cl.col]));
+    const hasAnyNum = closers.some(cl => /^\d+$/.test(String(row[cl.col] || '').trim()));
+    if (!hasAnySim && hasAnyNum) continue;
+
+    const assignments = {};
+    for (const cl of closers) {
+      const active = isActive(row[cl.col]);
+      assignments[cl.name] = active;
+      flatMap.set(`${norm(courseName)}|||${norm(cl.name)}`, active);
+    }
+    courses.push({ name: courseName, assignments });
+  }
+
+  return { closers, courses, flatMap };
+}
+
+// ──────────────────────────────────────────
+// COMPARE — pure flat map diff
+// Returns changes[] { type, closer, course }
+// ──────────────────────────────────────────
+function compare(current, previous) {
+  const changes = [];
+  if (!previous) return changes;
+
+  // Union of all keys from both maps
+  const allKeys = new Set([...current.flatMap.keys(), ...previous.flatMap.keys()]);
+
+  for (const key of allKeys) {
+    const nowActive  = current.flatMap.get(key)  || false;
+    const wasActive  = previous.flatMap.get(key) || false;
+
+    if (nowActive === wasActive) continue; // no change
+
+    // Decode key back to display names
+    // We stored norm keys — recover display names from parsed data
+    const [normCourse, normCloser] = key.split('|||');
+    const courseDisplay = findDisplay(normCourse, current.courses, previous.courses, 'name');
+    const closerDisplay = findDisplay(normCloser,
+      current.closers.map(c => ({ name: c.name })),
+      previous.closers.map(c => ({ name: c.name })),
+      'name');
+
+    if (!courseDisplay || !closerDisplay) continue;
+
+    if (nowActive && !wasActive) {
+      changes.push({ type: 'added',   closer: closerDisplay, course: courseDisplay });
+    } else if (!nowActive && wasActive) {
+      changes.push({ type: 'removed', closer: closerDisplay, course: courseDisplay });
+    }
+  }
+
+  return changes;
+}
+
+// Recover original display name from normalized key
+function findDisplay(normKey, listA, listB, field) {
+  const find = list => list.find(x => norm(x[field]) === normKey);
+  const hit = find(listA) || find(listB);
+  return hit ? hit[field] : null;
+}
+
+// ──────────────────────────────────────────
+// PROCESS — entry point
+// ──────────────────────────────────────────
+function processData() {
+  const current  = parseMatrix(state.dataA);
+  if (!current) { alert('Não foi possível interpretar a planilha. Verifique o formato.'); return; }
+  const previous = state.dataB ? parseMatrix(state.dataB) : null;
+  const changes  = compare(current, previous);
+
+  state.processed = { current, previous, changes };
+  renderTable(state.processed);
+  renderStats(state.processed);
+  document.getElementById('btnExport').disabled = false;
+}
+
+// ──────────────────────────────────────────
+// RENDER TABLE
+// ──────────────────────────────────────────
+function renderTable({ current, previous, changes }) {
+  const weekLabel = document.getElementById('weekCurrent').value || 'Semana atual';
+
+  // Build fast lookup sets from changes
+  const addedSet   = new Set(changes.filter(c => c.type === 'added')  .map(c => `${norm(c.course)}|||${norm(c.closer)}`));
+  const removedSet = new Set(changes.filter(c => c.type === 'removed').map(c => `${norm(c.course)}|||${norm(c.closer)}`));
+
+  // Union of all closers (current + previous, for showing removed columns)
+  const allClosers = [...current.closers];
+  if (previous) {
+    for (const pc of previous.closers) {
+      if (!allClosers.find(c => norm(c.name) === norm(pc.name))) {
+        allClosers.push({ ...pc, _removed: true });
+      }
+    }
+  }
+
+  // Union of all courses (current + those removed from previous)
+  const allCourses = [...current.courses];
+  if (previous) {
+    for (const pc of previous.courses) {
+      if (!allCourses.find(c => norm(c.name) === norm(pc.name))) {
+        // Course existed before but not now — only show if it had active assignments
+        const hadAny = previous.closers.some(cl => pc.assignments[cl.name]);
+        if (hadAny) allCourses.push({ ...pc, _removed: true });
+      }
+    }
+  }
+
+  const main = document.getElementById('mainArea');
+
+  let html = `
+  <div class="toolbar fade-in">
+    <div class="toolbar-title">Matriz de Atribuições</div>
+    <div class="week-badge">${esc(weekLabel)}</div>
+    <input class="search-bar" type="text" id="searchInput" placeholder="🔍 Filtrar curso..." oninput="filterTable(this.value)">
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot normal"></div> Ativo</div>
+      ${previous ? `<div class="leg-item"><div class="leg-dot green"></div> Adicionado</div>` : ''}
+      ${previous ? `<div class="leg-item"><div class="leg-dot red"></div> Removido</div>` : ''}
+    </div>
+  </div>`;
+
+  if (!previous) {
+    html += `<div class="no-change-note" style="margin-bottom:16px">💡 Importe a planilha anterior para ver mudanças destacadas automaticamente.</div>`;
+  }
+
+  html += `<div class="table-wrap fade-in"><table id="mainTable"><thead><tr>
+    <th class="th-course"><div class="th-inner"><div class="th-name">Cursos / Produtos</div></div></th>`;
+
+  for (const cl of allClosers) {
+    const removedCls = cl._removed ? ' style="opacity:0.5"' : '';
+    html += `<th${removedCls}><div class="th-inner">
+      <div class="th-name">${esc(cl.name)}${cl._removed ? ' <span style="color:var(--red-text);font-size:10px">(removido)</span>' : ''}</div>
+      ${cl.email ? `<div class="th-email">${esc(cl.email)}</div>` : ''}
+    </div></th>`;
+  }
+  html += `</tr></thead><tbody>`;
+
+  for (const course of allCourses) {
+    const rowRemovedStyle = course._removed ? ' style="opacity:0.6"' : '';
+    html += `<tr data-course="${esc(norm(course.name))}"${rowRemovedStyle}>`;
+    html += `<td class="td-course">${esc(course.name)}${course._removed ? ' <span style="font-size:10px;color:var(--red-text)">(removido)</span>' : ''}</td>`;
+
+    for (const cl of allClosers) {
+      const mapKey = `${norm(course.name)}|||${norm(cl.name)}`;
+
+      // Determine current and previous state directly from flatMaps
+      const nowActive  = current.flatMap.get(mapKey)           || false;
+      const wasActive  = previous ? (previous.flatMap.get(mapKey) || false) : nowActive;
+
+      const isAdded   = addedSet.has(mapKey);
+      const isRemoved = removedSet.has(mapKey);
+
+      html += `<td class="td-cell">`;
+      if (isAdded) {
+        html += `<span class="pill added" title="Adicionado nesta semana">✦ Novo</span>`;
+      } else if (isRemoved) {
+        html += `<span class="pill removed" title="Removido nesta semana">✕ Removido</span>`;
+      } else if (nowActive) {
+        html += `<span class="pill active">✓ Sim</span>`;
+      }
+      html += `</td>`;
+    }
+    html += `</tr>`;
+  }
+
+  html += `</tbody></table></div>`;
+  main.innerHTML = html;
+}
+
+function filterTable(q) {
+  document.querySelectorAll('#mainTable tbody tr').forEach(r => {
+    r.style.display = (r.dataset.course || '').includes(norm(q)) ? '' : 'none';
+  });
+}
+
+// ──────────────────────────────────────────
+// RENDER STATS
+// ──────────────────────────────────────────
+function renderStats({ current, previous, changes }) {
+  document.getElementById('statsSection').style.display = 'block';
+  document.getElementById('statClosers').textContent = current.closers.length;
+  document.getElementById('statProducts').textContent = current.courses.length;
+  document.getElementById('statAdded').textContent   = changes.filter(c => c.type === 'added').length;
+  document.getElementById('statRemoved').textContent = changes.filter(c => c.type === 'removed').length;
+
+  const sec  = document.getElementById('changesSection');
+  const list = document.getElementById('changesList');
+  sec.style.display = 'block';
+
+  if (changes.length === 0 && previous) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:12px;text-align:center;padding:12px">Nenhuma mudança detectada ✓</div>`;
+    return;
+  }
+
+  // Group by course for a cleaner list
+  const byType = { added: [], removed: [] };
+  for (const c of changes) byType[c.type].push(c);
+
+  let html = '';
+  for (const c of byType.added) {
+    html += `<div class="change-item added">✦ <strong>${esc(c.closer)}</strong><br><em>${esc(c.course)}</em></div>`;
+  }
+  for (const c of byType.removed) {
+    html += `<div class="change-item removed">✕ <strong>${esc(c.closer)}</strong><br><em>${esc(c.course)}</em></div>`;
+  }
+  list.innerHTML = html;
+}
+
+// ──────────────────────────────────────────
+// EXPORT CSV
+// ──────────────────────────────────────────
+function exportCSV() {
+  if (!state.processed) return;
+  const { current } = state.processed;
+  const weekLabel = document.getElementById('weekCurrent').value || 'semana-atual';
+  let csv = 'Curso,' + current.closers.map(c => `"${c.name}"`).join(',') + '\n';
+  for (const course of current.courses) {
+    csv += `"${course.name}",` + current.closers.map(cl => course.assignments[cl.name] ? 'Sim' : '').join(',') + '\n';
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `closers-${weekLabel.replace(/\s+/g, '-')}.csv`;
+  a.click();
+}
+
+// ──────────────────────────────────────────
+// DRAG & DROP
+// ──────────────────────────────────────────
+['zoneA','zoneB'].forEach(id => {
+  const zone = document.getElementById(id);
+  zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag');
+    const slot = id === 'zoneA' ? 'A' : 'B';
+    const input = document.getElementById('file' + slot);
+    // dataTransfer workaround
+    const dt = e.dataTransfer;
+    if (dt.files.length) {
+      // create a new FileList-like object via a DataTransfer
+      const transfer = new DataTransfer();
+      transfer.items.add(dt.files[0]);
+      input.files = transfer.files;
+      loadFile(slot, input);
+    }
+  });
+});
+</script>
+</body>
+</html>
